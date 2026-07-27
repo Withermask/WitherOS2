@@ -1,0 +1,22 @@
+/* WA_MANIFEST
+{
+  "formatVersion": 1,
+  "id": "net.withermask.bubble-clock",
+  "name": "Bubble Clock",
+  "version": "1.0.0",
+  "description": "A playful clock with a soft, animated face.",
+  "icon": "clock",
+  "color": "#6d5dfc",
+  "author": "Withermask",
+  "permissions": ["storage"],
+  "window": { "width": 560, "height": 520, "resizable": true }
+}
+WA_MANIFEST */
+WA.mount(({ root }) => {
+  root.innerHTML = `<style>
+    body{overflow:hidden;background:radial-gradient(circle at 20% 10%,#e6ddff,#f8f6ff 48%,#d9f4f0)}
+    .clock-wrap{min-height:calc(100vh - 44px);display:grid;place-content:center;text-align:center}.bubble{width:min(68vw,280px);aspect-ratio:1;display:grid;place-content:center;border-radius:45% 55% 53% 47%/55% 44% 56% 45%;color:white;background:linear-gradient(145deg,#9b8cff,#6654ef);box-shadow:0 35px 70px #5543be44,inset 0 2px #ffffff55;animation:morph 8s ease-in-out infinite}.time{font-size:48px;font-weight:800;letter-spacing:-.06em}.date{margin-top:8px;font-size:12px;font-weight:700;opacity:.7;text-transform:uppercase;letter-spacing:.15em}.caption{margin-top:28px;color:#756f8b;font-size:12px}@keyframes morph{50%{border-radius:57% 43% 44% 56%/43% 56% 44% 57%;transform:translateY(-5px) rotate(2deg)}}
+  </style><section class="clock-wrap"><div class="bubble"><div id="time" class="time"></div><div id="date" class="date"></div></div><p class="caption">Your local time, softly.</p></section>`;
+  const tick = () => { const now = new Date(); root.querySelector("#time").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); root.querySelector("#date").textContent = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }); };
+  tick(); setInterval(tick, 1000);
+});

@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "name": "WAOS Starter Store",
+  "updatedAt": "2026-07-26T00:00:00Z",
+  "apps": [
+    {
+      "id": "net.withermask.bubble-clock",
+      "name": "Bubble Clock",
+      "description": "A playful clock with a soft, animated face.",
+      "version": "1.0.0",
+      "icon": "clock",
+      "color": "#6d5dfc",
+      "author": "Withermask",
+      "packageUrl": "/apps/bubble-clock.wa",
+      "featured": true,
+      "permissions": ["storage"]
+    },
+    {
+      "id": "net.withermask.focus-board",
+      "name": "Focus Board",
+      "description": "Keep three priorities in sight without the clutter.",
+      "version": "1.0.0",
+      "icon": "check-circle",
+      "color": "#1fa97a",
+      "author": "Withermask",
+      "packageUrl": "/apps/focus-board.wa",
+      "featured": true,
+      "permissions": ["storage", "notifications"]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "formatVersion": 1,
+  "name": "My WAOS App Store",
+  "updatedAt": "2026-07-26T00:00:00Z",
+  "apps": [
+    {
+      "id": "net.withermask.bubble-clock",
+      "name": "Bubble Clock",
+      "description": "A playful clock with a soft, animated face.",
+      "version": "1.0.0",
+      "icon": "clock",
+      "color": "#6d5dfc",
+      "author": "Withermask",
+      "packageUrl": "apps/bubble-clock.wa",
+      "featured": true,
+      "permissions": ["storage"]
+    }
+  ]
+}
