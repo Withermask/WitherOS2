@@ -6,7 +6,7 @@
   "engines": { "node": ">=22.13.0" },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "node build/prepare-version.mjs && tsc --noEmit && vite build && node build/make-worker.mjs",
+    "build": "node build/prepare-version.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {

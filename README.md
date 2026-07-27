@@ -32,7 +32,7 @@ Open the local address printed by Vite. Production build:
 npm run build
 ```
 
-The static site is written to `dist/static`. The build also creates a Cloudflare-compatible entrypoint in `dist/server` for supported deployment tooling.
+The static site is written to `dist/static`.
 
 ## Deploy to Cloudflare at os.withermask.net
 
