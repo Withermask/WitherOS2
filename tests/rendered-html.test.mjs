@@ -13,10 +13,15 @@ test("build contains the WAOS PWA shell", async () => {
   await access(new URL("../dist/static/apps/bubble-clock.wa", import.meta.url));
 });
 
-test("Cloudflare configuration files do not contain a UTF-8 BOM", async () => {
+test("Cloudflare static assets use Workers SPA routing", async () => {
   const headers = await readFile(new URL("../dist/static/_headers", import.meta.url));
-  const redirects = await readFile(new URL("../dist/static/_redirects", import.meta.url));
+  const wrangler = JSON.parse(
+    await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"),
+  );
 
   assert.equal(headers.subarray(0, 2).toString("utf8"), "/*");
-  assert.equal(redirects.subarray(0, 2).toString("utf8"), "/*");
+  await assert.rejects(access(new URL("../dist/static/_redirects", import.meta.url)));
+  assert.equal(wrangler.name, "witheros");
+  assert.equal(wrangler.assets.directory, "./dist/static");
+  assert.equal(wrangler.assets.not_found_handling, "single-page-application");
 });

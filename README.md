@@ -36,20 +36,24 @@ The static site is written to `dist/static`.
 
 ## Deploy to Cloudflare at os.withermask.net
 
-### Cloudflare Pages (recommended for the requested no-server setup)
+WAOS is configured as a static-assets Cloudflare Worker named `witheros`. It
+does not run application code on a server; Cloudflare only serves the generated
+files.
 
 1. Push this folder to a GitHub repository.
-2. In Cloudflare, open **Workers & Pages**, choose **Create**, then connect the GitHub repository.
-3. Use these build settings:
-   - Framework preset: `Vite`
-   - Build command: `npm run build`
-   - Build output directory: `dist/static`
-   - Node version: `22`
-4. After the first deploy, open the Pages project, choose **Custom domains**, and add `os.withermask.net`.
-5. If `withermask.net` already uses Cloudflare DNS, Cloudflare can add the required DNS record automatically. Otherwise follow the displayed CNAME instructions.
-6. Keep **Always Use HTTPS** enabled. Do not put HTML behind a long-lived cache rule; the included hashed assets can be cached indefinitely.
+2. In Cloudflare, open **Workers & Pages**, create or select the `witheros`
+   Worker, and connect the GitHub repository under **Settings → Builds**.
+3. Set the production branch to `main`.
+4. Set the build command to `npm run build`.
+5. Keep the deploy command as `npx wrangler deploy`.
+6. Deploy once, then open **Settings → Domains & Routes → Add → Custom Domain**
+   and enter `os.withermask.net`.
+7. If `withermask.net` uses Cloudflare DNS, Cloudflare creates the DNS record
+   and certificate automatically.
 
-The included GitHub workflow is an alternative direct-upload path. Create a Cloudflare Pages project named `waos`, then add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions secrets.
+The committed `wrangler.jsonc` points Cloudflare to `dist/static` and supplies
+the single-page-app fallback. Do not add a catch-all `_redirects` rule; it
+duplicates this fallback and Cloudflare rejects it as an infinite loop.
 
 ### Publishing updates
 
