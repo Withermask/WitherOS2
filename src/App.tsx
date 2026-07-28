@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { CloudSun, Download, RefreshCw, Sparkles } from "lucide-react";
 import { BrowserApp } from "./apps/BrowserApp";
 import { CalculatorApp } from "./apps/CalculatorApp";
@@ -25,6 +25,17 @@ function getEffectiveTheme(theme: ThemeMode) {
   if (theme !== "system") return theme;
   return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
+
+const WindowContent = memo(function WindowContent({ appId, installedApp }: { appId: string; installedApp?: InstalledWAApp }) {
+  if (appId === "welcome") return <WelcomeApp />;
+  if (appId === "files") return <FilesApp />;
+  if (appId === "notes") return <NotesApp />;
+  if (appId === "browser") return <BrowserApp />;
+  if (appId === "store") return <StoreApp />;
+  if (appId === "settings") return <SettingsApp />;
+  if (appId === "calculator") return <CalculatorApp />;
+  return installedApp ? <RuntimeApp app={installedApp} /> : <div className="empty-state"><h3>App unavailable</h3><p>Try reinstalling it from the App Store.</p></div>;
+});
 
 export default function App() {
   const [installedApps, setInstalledApps] = useState<InstalledWAApp[]>([]);
@@ -73,7 +84,12 @@ export default function App() {
     ...installedApps.map((app) => ({ id: app.id, name: app.manifest.name, description: app.manifest.description, icon: app.manifest.icon, color: app.manifest.color || "#6d5dfc", type: "wa" as const })),
   ], [installedApps]);
 
-  const focusWindow = useCallback((id: string) => setWindows((items) => { const maxZ = Math.max(1, ...items.map((item) => item.z)); return items.map((item) => item.id === id ? { ...item, z: maxZ + 1, minimized: false } : item); }), []);
+  const focusWindow = useCallback((id: string) => setWindows((items) => {
+    const maxZ = Math.max(1, ...items.map((item) => item.z));
+    const target = items.find((item) => item.id === id);
+    if (!target || (!target.minimized && target.z === maxZ)) return items;
+    return items.map((item) => item.id === id ? { ...item, z: maxZ + 1, minimized: false } : item);
+  }), []);
   const launchApp = useCallback((appId: string) => {
     setWindows((items) => {
       const existing = items.find((item) => item.appId === appId);
@@ -94,17 +110,6 @@ export default function App() {
   const installPrompt = async () => { if (!installEvent) { notify("Install from your browser", "Use your browser menu and choose Install app or Add to Home Screen.", "download"); return; } await installEvent.prompt(); const choice = await installEvent.userChoice; if (choice.outcome === "accepted") setInstallEvent(undefined); };
 
   const context = useMemo<OSContextValue>(() => ({ notify, launchApp, closeWindow: (windowId) => setWindows((items) => items.filter((item) => item.id !== windowId)), refreshInstalledApps, installPrompt, canInstall: Boolean(installEvent), theme, setTheme, accent, setAccent }), [notify, launchApp, refreshInstalledApps, installEvent, theme, accent]);
-  const appBody = (windowItem: WindowState) => {
-    if (windowItem.appId === "welcome") return <WelcomeApp />;
-    if (windowItem.appId === "files") return <FilesApp />;
-    if (windowItem.appId === "notes") return <NotesApp />;
-    if (windowItem.appId === "browser") return <BrowserApp />;
-    if (windowItem.appId === "store") return <StoreApp />;
-    if (windowItem.appId === "settings") return <SettingsApp />;
-    if (windowItem.appId === "calculator") return <CalculatorApp />;
-    const app = installedApps.find((item) => item.id === windowItem.appId);
-    return app ? <RuntimeApp app={app} /> : <div className="empty-state"><h3>App unavailable</h3><p>Try reinstalling it from the App Store.</p></div>;
-  };
   const effectiveTheme = getEffectiveTheme(theme);
 
   return <OSContext.Provider value={context}><div className={`os-shell theme-${effectiveTheme}`} style={{ "--accent": accent } as React.CSSProperties} onPointerDown={(event) => { if ((event.target as HTMLElement).classList.contains("desktop")) { setLauncherOpen(false); setNotificationsOpen(false); } }}>
@@ -115,7 +120,7 @@ export default function App() {
       <div className="desktop-shortcuts">
         {["files", "store", "browser"].map((id) => { const app = appDefinitions.find((item) => item.id === id)!; return <button key={id} onDoubleClick={() => launchApp(id)} onClick={() => { if (matchMedia("(pointer: coarse)").matches) launchApp(id); }}><span className="desktop-icon" style={{ "--app-color": app.color } as React.CSSProperties}><IconGlyph name={app.icon} size={27} /></span><span>{app.name}</span></button>; })}
       </div>
-      {windows.map((item) => <WindowFrame key={item.id} window={item} onFocus={() => focusWindow(item.id)} onMove={(x, y) => setWindows((list) => list.map((entry) => entry.id === item.id ? { ...entry, x, y } : entry))} onClose={() => setWindows((list) => list.filter((entry) => entry.id !== item.id))} onMinimize={() => setWindows((list) => list.map((entry) => entry.id === item.id ? { ...entry, minimized: true } : entry))} onMaximize={() => setWindows((list) => list.map((entry) => entry.id === item.id ? { ...entry, maximized: !entry.maximized } : entry))}>{appBody(item)}</WindowFrame>)}
+      {windows.map((item) => <WindowFrame key={item.id} window={item} onFocus={() => focusWindow(item.id)} onMove={(x, y) => setWindows((list) => list.map((entry) => entry.id === item.id ? { ...entry, x, y } : entry))} onClose={() => setWindows((list) => list.filter((entry) => entry.id !== item.id))} onMinimize={() => setWindows((list) => list.map((entry) => entry.id === item.id ? { ...entry, minimized: true } : entry))} onMaximize={() => setWindows((list) => list.map((entry) => entry.id === item.id ? { ...entry, maximized: !entry.maximized } : entry))}><WindowContent appId={item.appId} installedApp={installedApps.find((app) => app.id === item.appId)} /></WindowFrame>)}
     </main>
     <Dock apps={appDefinitions} windows={windows} onLaunch={launchApp} onToggleLauncher={() => setLauncherOpen((value) => !value)} />
     {launcherOpen && <Launcher apps={appDefinitions} onLaunch={launchApp} onClose={() => setLauncherOpen(false)} />}

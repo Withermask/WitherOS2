@@ -1,6 +1,6 @@
 # WAOS
 
-WAOS is a deployment-ready, local-first browser OS for `os.withermask.net`. It is a static React + TypeScript PWA: there is no application server, account service, or proxy. Files, settings, notes, and installed `.wa` apps stay in IndexedDB on the current device.
+WAOS is a deployment-ready, local-first browser OS. It is a static React + TypeScript PWA: there is no application server, account service, or proxy. Files, settings, notes, and installed `.wa` apps stay in IndexedDB on the current device.
 
 ## What is included
 
@@ -34,21 +34,21 @@ npm run build
 
 The static site is written to `dist/static`.
 
-## Deploy to Cloudflare at os.withermask.net
+## Deploy to Cloudflare on a custom domain
 
-WAOS is configured as a static-assets Cloudflare Worker named `witheros`. It
+WAOS is configured as a static-assets Cloudflare Worker. It
 does not run application code on a server; Cloudflare only serves the generated
 files.
 
 1. Push this folder to a GitHub repository.
-2. In Cloudflare, open **Workers & Pages**, create or select the `witheros`
-   Worker, and connect the GitHub repository under **Settings → Builds**.
+2. In Cloudflare, open **Workers & Pages**, create or select your Worker, and
+   connect the GitHub repository under **Settings → Builds**.
 3. Set the production branch to `main`.
 4. Set the build command to `npm run build`.
 5. Keep the deploy command as `npx wrangler deploy`.
 6. Deploy once, then open **Settings → Domains & Routes → Add → Custom Domain**
-   and enter `os.withermask.net`.
-7. If `withermask.net` uses Cloudflare DNS, Cloudflare creates the DNS record
+   and enter your chosen hostname, such as `os.example.com`.
+7. If the parent domain uses Cloudflare DNS, Cloudflare creates the DNS record
    and certificate automatically.
 
 The committed `wrangler.jsonc` points Cloudflare to `dist/static` and supplies
@@ -68,7 +68,7 @@ The build synchronizes `version.json`, the application version, and the service-
 
 ## Link a GitHub app store
 
-WAOS defaults to the public repository `withermask/wa-apps` on the `main` branch. Change the owner, repository, and branch in **Settings → GitHub app store**. The client reads:
+WAOS reads a configurable public GitHub repository. Change the owner, repository, and branch in **Settings → GitHub app store**. The client reads:
 
 ```text
 https://raw.githubusercontent.com/{owner}/{repo}/{branch}/store/index.json

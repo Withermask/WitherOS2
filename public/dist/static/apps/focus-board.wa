@@ -1,0 +1,27 @@
+/* WA_MANIFEST
+{
+  "formatVersion": 1,
+  "id": "net.withermask.focus-board",
+  "name": "Focus Board",
+  "version": "1.0.0",
+  "description": "Keep three priorities in sight without the clutter.",
+  "icon": "check-circle",
+  "color": "#1fa97a",
+  "author": "Withermask",
+  "permissions": ["storage", "notifications"],
+  "window": { "width": 650, "height": 560, "resizable": true }
+}
+WA_MANIFEST */
+WA.mount(async ({ root, storage, notify }) => {
+  let tasks = await storage.get("tasks") || ["Sketch the next idea", "Take a real break", "Ship one small thing"];
+  const draw = () => {
+    root.innerHTML = `<style>
+      body{background:#f4fbf8}.board{max-width:560px;margin:auto}.top{display:flex;align-items:end;justify-content:space-between;margin-bottom:22px}.eyebrow{color:#178562;font-size:10px;font-weight:900;letter-spacing:.15em;text-transform:uppercase}.top h1{margin:5px 0 0;font-size:32px;letter-spacing:-.05em}.top span{color:#7b948a;font-size:11px}.list{display:grid;gap:10px}.task{display:grid;grid-template-columns:38px 1fr 32px;gap:10px;align-items:center;padding:13px;border-radius:18px;background:white;box-shadow:0 9px 25px #265c4930}.check,.remove{width:32px;height:32px;padding:0;border-radius:11px}.check{background:#def5ec;color:#178562}.remove{background:#f3f0f5;color:#877d8c}.task input{border:0;outline:0;color:#2d3b35;background:transparent;font-weight:700}.add{width:100%;margin-top:14px;background:#1fa97a}.hint{text-align:center;color:#87968f;font-size:10px;margin-top:16px}
+    </style><section class="board"><header class="top"><div><span class="eyebrow">Today</span><h1>Three things.</h1></div><span>${tasks.length}/3 in view</span></header><div class="list">${tasks.map((task,index)=>`<div class="task"><button class="check" data-done="${index}">✓</button><input data-task="${index}" value="${String(task).replace(/"/g,"&quot;")}"><button class="remove" data-remove="${index}">×</button></div>`).join("")}</div>${tasks.length<3?'<button class="add" id="add">Add a priority</button>':''}<p class="hint">Changes stay on this device.</p></section>`;
+    root.querySelectorAll("[data-task]").forEach(input => input.addEventListener("change", async event => { tasks[Number(event.target.dataset.task)] = event.target.value; await storage.set("tasks", tasks); }));
+    root.querySelectorAll("[data-remove]").forEach(button => button.addEventListener("click", async event => { tasks.splice(Number(event.currentTarget.dataset.remove),1); await storage.set("tasks",tasks); draw(); }));
+    root.querySelectorAll("[data-done]").forEach(button => button.addEventListener("click", async event => { const index=Number(event.currentTarget.dataset.done); const done=tasks.splice(index,1)[0]; await storage.set("tasks",tasks); notify("Nice work", `${done} is complete.`); draw(); }));
+    root.querySelector("#add")?.addEventListener("click", async()=>{tasks.push("A new priority");await storage.set("tasks",tasks);draw()});
+  };
+  draw();
+});

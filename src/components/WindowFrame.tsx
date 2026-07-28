@@ -15,33 +15,60 @@ interface Props {
 
 export function WindowFrame({ window: item, children, onFocus, onMove, onClose, onMinimize, onMaximize }: Props) {
   const frameRef = useRef<HTMLElement>(null);
-  const dragRef = useRef<{ startX: number; startY: number; x: number; y: number } | null>(null);
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; x: number; y: number; nextX: number; nextY: number; frameRequest?: number } | null>(null);
 
   useEffect(() => {
-    const move = (event: PointerEvent) => {
-      const drag = dragRef.current;
-      if (!drag || item.maximized) return;
-      const maxX = Math.max(8, globalThis.innerWidth - 260);
-      const maxY = Math.max(48, globalThis.innerHeight - 160);
-      onMove(Math.min(maxX, Math.max(8, drag.x + event.clientX - drag.startX)), Math.min(maxY, Math.max(42, drag.y + event.clientY - drag.startY)));
+    return () => {
+      const frameRequest = dragRef.current?.frameRequest;
+      if (frameRequest) globalThis.cancelAnimationFrame(frameRequest);
     };
-    const up = () => { dragRef.current = null; };
-    globalThis.addEventListener("pointermove", move);
-    globalThis.addEventListener("pointerup", up);
-    return () => { globalThis.removeEventListener("pointermove", move); globalThis.removeEventListener("pointerup", up); };
-  }, [item.maximized, onMove]);
+  }, []);
 
   const startDrag = (event: ReactPointerEvent) => {
-    if ((event.target as HTMLElement).closest("button")) return;
-    onFocus();
-    dragRef.current = { startX: event.clientX, startY: event.clientY, x: item.x, y: item.y };
+    if (item.maximized || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: item.x, y: item.y, nextX: item.x, nextY: item.y };
+    frameRef.current?.classList.add("is-dragging");
+  };
+
+  const moveDrag = (event: ReactPointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const maxX = Math.max(8, globalThis.innerWidth - 260);
+    const maxY = Math.max(48, globalThis.innerHeight - 160);
+    drag.nextX = Math.min(maxX, Math.max(8, drag.x + event.clientX - drag.startX));
+    drag.nextY = Math.min(maxY, Math.max(42, drag.y + event.clientY - drag.startY));
+    if (drag.frameRequest) return;
+    drag.frameRequest = globalThis.requestAnimationFrame(() => {
+      const current = dragRef.current;
+      const frame = frameRef.current;
+      if (!current || !frame) return;
+      current.frameRequest = undefined;
+      frame.style.transform = `translate3d(${current.nextX - current.x}px, ${current.nextY - current.y}px, 0)`;
+    });
+  };
+
+  const finishDrag = (event: ReactPointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    if (drag.frameRequest) globalThis.cancelAnimationFrame(drag.frameRequest);
+    const frame = frameRef.current;
+    if (frame) {
+      frame.style.left = `${drag.nextX}px`;
+      frame.style.top = `${drag.nextY}px`;
+      frame.style.transform = "";
+      frame.classList.remove("is-dragging");
+    }
+    onMove(drag.nextX, drag.nextY);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   if (item.minimized) return null;
   const style = item.maximized ? { zIndex: item.z } : { left: item.x, top: item.y, width: item.width, height: item.height, zIndex: item.z };
   return (
     <article ref={frameRef} className={`os-window ${item.maximized ? "is-maximized" : ""}`} style={style} onPointerDown={onFocus} data-testid={`window-${item.appId}`}>
-      <header className="window-titlebar" onPointerDown={startDrag} onDoubleClick={onMaximize}>
+      <header className="window-titlebar" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={finishDrag} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag} onDoubleClick={onMaximize}>
         <div className="window-controls" aria-label={`${item.title} window controls`}>
           <button className="window-dot close" onClick={onClose} aria-label={`Close ${item.title}`}><IconGlyph name="x" size={11} /></button>
           <button className="window-dot minimize" onClick={onMinimize} aria-label={`Minimize ${item.title}`}><IconGlyph name="minimize" size={11} /></button>

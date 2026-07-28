@@ -1,9 +1,11 @@
 {
   "name": "waos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A local-first browser OS for os.withermask.net",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "node build/prepare-version.mjs && tsc --noEmit && vite build",
